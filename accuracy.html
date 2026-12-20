@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>דיוק ועקביות של כלי AI בעיבוד נתונים</title>
+<meta name="claude:search" content="Hebrew professional article on whether AI-based data processes can be relied on as deterministic, measured through a controlled 300-run experiment: Copilot in Excel cleaning and combining a dirty dataset, compared with Power Query. Includes an abstract, numbered sections, numbered figures (before-and-after sample, results of 100 runs per data-source structure, a silent-error example, confidence intervals, run times) and tables of key findings and recommendations. Formal academic layout with fixed font sizes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#18191b);--ink:light-dark(#0d2f57,#e9eaec);--mute:light-dark(#2f5680,#a7adb4);--line:light-dark(#dcdfe3,#34373b);--pale:light-dark(#f5f6f8,#212326);--ok:light-dark(#2f6f8f,#6fb0d0);--bad:light-dark(#a8323e,#f08a95);--warn:light-dark(#b9802a,#e0aa58);--pq:light-dark(#3b7a4f,#7cc495);--link:light-dark(#1f5f8b,#7fb6e0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.75 Heebo,"Segoe UI",Arial,sans-serif}
+.wrap{direction:rtl;text-align:right;max-width:780px;margin:0 auto;padding:48px 24px 64px;counter-reset:sec fig tab}
+.scroll{overflow-x:auto}
+bdi{unicode-bidi:isolate}
+a{color:var(--link)}
+h1,h2,h3{font-family:Heebo,"Segoe UI",Arial,sans-serif;color:var(--ink);line-height:1.35}
+h1{font-size:28px;font-weight:700;margin:0 0 8px}
+h2{font-size:21px;font-weight:700;margin:40px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+h2::before{counter-increment:sec;content:counter(sec) ". "}
+h3{font-size:18px;font-weight:700;margin:24px 0 8px}
+p{margin:0 0 14px}
+ul,ol{padding-right:24px;padding-left:0;margin:0 0 16px}
+li{margin-bottom:8px}
+
+/* כותרת המאמר */
+.head{border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:24px}
+.sub1{font-size:18px;font-weight:500;color:var(--mute);margin:0 0 10px}
+.by{font-size:15px;color:var(--mute);margin:0}
+.abstract{background:var(--pale);border:1px solid var(--line);padding:16px 20px;margin:0 0 24px}
+.abstract h3{margin:0 0 6px;font-size:16px}
+.abstract p{margin:0}
+.abstract p+p{margin-top:10px}
+.abstract p.key-c{font-weight:700}
+.abstract .imp{margin:8px 0 10px}
+.abstract .imp .rate{order:1;flex:none;width:4.5em;text-align:center;font-size:20px;font-weight:700;line-height:1.2;color:var(--ink)}
+.abstract .imp .rate small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.toc{font-size:15px;margin:0 0 8px}
+.toc h3{font-size:16px;margin:0 0 6px}
+.toc ol{margin:0;columns:2;column-gap:32px}
+.toc li{margin-bottom:2px}
+.toc a{text-decoration:none}
+.toc a:hover,.toc a:focus-visible{text-decoration:underline}
+
+
+/* תרחישי ייבוא */
+.imp{list-style:none;padding:0}
+.imp li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:8px 0;border-bottom:1px solid var(--line)}
+.imp li span{flex:1 1 220px}
+.impg{width:260px;max-width:100%;height:auto;flex:none}
+.impg .fl{fill:var(--pale);stroke:var(--ok);stroke-width:1.5}
+.impg .sh{fill:var(--ok);opacity:.55}
+.impg .tb{fill:var(--bg);stroke:var(--pq);stroke-width:1.5}
+.impg .th{fill:var(--pq);opacity:.35}
+.impg .ln{stroke:var(--line);stroke-width:1}
+.impg .ar{stroke:var(--mute);stroke-width:2}
+.impg .ah{fill:var(--mute)}
+.impg text{font:400 12px Heebo,Arial,sans-serif;fill:var(--mute);direction:rtl}
+
+/* חלון הפרומפטים */
+.plink{font-size:16px}
+.pdlg{direction:rtl;text-align:right;width:min(720px,94vw);max-height:86vh;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);overflow:hidden}
+.pdlg[open]{display:flex;flex-direction:column}
+.pdlg::backdrop{background:rgba(0,0,0,.45)}
+.pdlg .phead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.pdlg .phead h2{margin:0;font-size:18px;padding:0;border:0}
+.pdlg .phead h2::before{content:none}
+.pclose{font:inherit;font-size:18px;line-height:1;background:none;border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:6px 10px;cursor:pointer}
+.pdlg .pbody{overflow-y:auto;padding:4px 18px 18px;-webkit-overflow-scrolling:touch}
+.pdlg h3{font-size:16.5px;margin:22px 0 10px}
+.ptxt{direction:rtl;text-align:right;font-size:15.5px;line-height:1.75;background:var(--pale);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.ptxt .pp{margin:0 0 10px}
+.ptxt .pl{margin:14px 0 6px}
+.ptxt b{font-weight:700;color:var(--ink)}
+.ptxt .prl{margin:0 0 10px}
+.ptxt .pri{display:flex;gap:8px;margin:0 0 6px}
+.ptxt .pn{flex:0 0 1.9em;color:var(--mute);font-weight:500;text-align:right}
+.pdlg h3{color:var(--ink);border-right:3px solid var(--link);padding-right:8px}
+@media (max-width:560px){.pdlg{width:100vw;max-width:100vw;max-height:92vh;border-radius:10px 10px 0 0;margin-bottom:0}}
+.pdlg h4{font-size:14px;font-weight:500;color:var(--mute);margin:12px 0 6px}
+.pdlg .mnote{font-size:15px;margin:12px 0 4px}
+.mcode{direction:ltr;text-align:left;unicode-bidi:isolate;margin:0 0 8px;padding:12px 14px;background:var(--pale);border:1px solid var(--line);border-radius:8px;font:13px/1.55 Consolas,"Cascadia Mono",Menlo,monospace;white-space:pre;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.mcode code{font:inherit}
+/* איורים וטבלאות */
+figure{margin:24px 0}
+figcaption{font-size:14.5px;color:var(--mute);line-height:1.6;margin-top:10px}
+figcaption b,.tcap b{color:var(--ink);font-weight:700}
+.fig>figcaption b::before{counter-increment:fig;content:"איור " counter(fig) ". "}
+.tcap{font-size:14.5px;color:var(--mute);margin:24px 0 8px}
+.tcap b::before{counter-increment:tab;content:"טבלה " counter(tab) ". "}
+table.std{border-collapse:collapse;width:100%;direction:rtl;font-size:15px;margin:0 0 20px}
+.std th,.std td{text-align:right;padding:8px 10px;border:1px solid var(--line);vertical-align:top}
+.std th{background:var(--pale);font-weight:700}
+.sheet{border:1px solid var(--line);background:var(--bg);font-size:13.5px}
+.sheet .t{padding:6px 12px;font-weight:700;font-size:14px;border-bottom:1px solid var(--line);background:var(--pale)}
+.sheet table{border-collapse:collapse;width:100%;direction:rtl}
+.sheet td,.sheet th{border-bottom:1px solid var(--line);border-left:1px solid var(--line);padding:4px 8px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.sheet th{font-weight:500;color:var(--mute);background:var(--pale)}
+.sheet td.num{text-align:left}
+.sheet tr.junk td{color:var(--mute);font-style:italic}
+.ba{display:grid;gap:8px}
+.arrow{justify-self:center;font-size:20px;color:var(--mute)}
+.dirt{background:light-dark(#fbf0d9,#3a3020)}
+.hit{background:light-dark(#f8e1e4,#45222a);outline:2px solid var(--bad);outline-offset:-2px;color:var(--bad);font-weight:700}
+.chat{border:1px solid var(--line);padding:10px 14px;background:var(--pale);font-size:15px;line-height:1.6;margin-top:12px}
+.chat small{display:block;color:var(--mute);font-size:13px;margin-bottom:4px}
+
+/* תרשים הריצות */
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+@media(max-width:700px){.trio{grid-template-columns:minmax(0,1fr)}}
+.arm h3{font-size:15px;margin:0}
+.arm .big{font-size:18px;font-weight:700;margin:2px 0}
+.arm .sub{font-size:14px;color:var(--mute);margin-bottom:8px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;direction:ltr;max-width:260px}
+.cell{aspect-ratio:1;background:var(--ok)}
+.cell.s{background:var(--bad)}.cell.f{background:var(--warn)}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:14px;font-size:14px}
+.key span::before{content:"";display:inline-block;width:11px;height:11px;margin-inline-end:6px;vertical-align:-1px;background:var(--c)}
+
+/* טווחי ביטחון וזמנים */
+.ci{display:grid;gap:12px}
+.ci .row{display:grid;grid-template-columns:11em minmax(0,1fr);gap:12px;align-items:center;font-size:14.5px}
+.axis{position:relative;height:24px;background:linear-gradient(to right,var(--line) 1px,transparent 1px) 0 0/20% 100%;border-bottom:1px solid var(--line);direction:ltr}
+.axis .rng{position:absolute;top:8px;height:8px;background:var(--ok);opacity:.45}
+.axis .pt{position:absolute;top:3px;width:3px;height:18px;margin-left:-1.5px;background:var(--ink)}
+.ticks{display:grid;grid-template-columns:11em minmax(0,1fr);gap:12px;font-size:13px;color:var(--mute);margin-top:4px}
+.ticks div:last-child{display:flex;justify-content:space-between;direction:ltr}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:12em minmax(0,1fr) 4.5em;gap:12px;align-items:center;font-size:14.5px}
+.bar i{display:block;height:18px;background:var(--ok)}
+.bar i.pq{background:var(--pq)}
+.bar em{font-style:normal;font-weight:500}
+@media(max-width:600px){.ci .row,.ticks{grid-template-columns:7.5em minmax(0,1fr)}.bar{grid-template-columns:7.5em minmax(0,1fr) 3.8em}.toc ol{columns:1}}
+
+/* טבלה בטלפון */
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}}
+.foot{font-size:14.5px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px;margin-top:24px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap" dir="rtl" lang="he">
+
+<header class="head">
+<h1>דיוק ועקביות של כלי <bdi>AI</bdi> בעיבוד נתונים</h1>
+<p class="sub1">ניסוי השוואתי של 300 ריצות בין <bdi>Copilot</bdi> ב־<bdi>Excel</bdi> לבין <bdi>Power Query</bdi></p>
+<p class="by">גיא דורון · דצמבר 2026</p>
+</header>
+
+<div class="abstract">
+<h3>תקציר</h3>
+<p>תהליך דטרמיניסטי מחזיר תוצאה זהה בכל הפעלה, ולכן ניתן להסתמך עליו לאורך זמן. מודלי שפה פועלים על בסיס הסתברותי, ואותה בקשה על אותם נתונים עשויה להניב בהם תוצאות שונות. המאמר בוחן באיזו מידה ניתן להסתמך על תהליכים מבוססי <bdi>AI</bdi> בעבודה עם נתונים, באמצעות ניסוי של 300 ריצות.</p>
+<p>בניסוי ביצע <bdi>Copilot</bdi> ב־<bdi>Excel</bdi> 300 פעמים את אותה משימה של ייבוא, ניקוי ואיחוד נתוני מכירות. הנתונים הוגשו לו בשלושה מבנים שונים של מקור נתונים, ובכל מבנה בוצעו 100 ריצות:</p>
+<ul class="imp">
+<li><span>תיקייה ובה 12 קבצים חיצוניים נפרדים</span><strong class="rate">94%<small>הצלחה</small></strong><svg class="impg" viewBox="0 0 260 74" role="img" aria-label="12 קבצים חיצוניים מאוחדים לטבלה אחת נקייה"><path class="fl" d="M178 8h6l4 4v14h-10z"/><path class="fl" d="M190 8h6l4 4v14h-10z"/><path class="fl" d="M202 8h6l4 4v14h-10z"/><path class="fl" d="M214 8h6l4 4v14h-10z"/><path class="fl" d="M226 8h6l4 4v14h-10z"/><path class="fl" d="M238 8h6l4 4v14h-10z"/><path class="fl" d="M178 32h6l4 4v14h-10z"/><path class="fl" d="M190 32h6l4 4v14h-10z"/><path class="fl" d="M202 32h6l4 4v14h-10z"/><path class="fl" d="M214 32h6l4 4v14h-10z"/><path class="fl" d="M226 32h6l4 4v14h-10z"/><path class="fl" d="M238 32h6l4 4v14h-10z"/><line class="ar" x1="150" y1="32" x2="100" y2="32"/><path class="ah" d="M100 32l8-5v10z"/><rect class="tb" x="18" y="10" width="64" height="44" rx="2"/><rect class="th" x="18" y="10" width="64" height="9" rx="2"/><line class="ln" x1="18" y1="27.75" x2="82" y2="27.75"/><line class="ln" x1="18" y1="36.5" x2="82" y2="36.5"/><line class="ln" x1="18" y1="45.25" x2="82" y2="45.25"/><line class="ln" x1="39.3" y1="10" x2="39.3" y2="54"/><line class="ln" x1="60.6" y1="10" x2="60.6" y2="54"/><text x="215" y="70" text-anchor="middle">12 קבצים</text><text x="50" y="70" text-anchor="middle">טבלה אחת נקייה</text></svg></li>
+<li><span>קובץ אחד ובו 12 גיליונות</span><strong class="rate">98%<small>הצלחה</small></strong><svg class="impg" viewBox="0 0 260 74" role="img" aria-label="קובץ חיצוני אחד עם 12 גיליונות מאוחד לטבלה אחת נקייה"><path class="fl" d="M198 8h26l8 8v36h-34z"/><rect class="sh" x="200.0" y="20" width="4" height="9"/><rect class="sh" x="205.2" y="20" width="4" height="9"/><rect class="sh" x="210.4" y="20" width="4" height="9"/><rect class="sh" x="215.6" y="20" width="4" height="9"/><rect class="sh" x="220.8" y="20" width="4" height="9"/><rect class="sh" x="226.0" y="20" width="4" height="9"/><rect class="sh" x="200.0" y="32" width="4" height="9"/><rect class="sh" x="205.2" y="32" width="4" height="9"/><rect class="sh" x="210.4" y="32" width="4" height="9"/><rect class="sh" x="215.6" y="32" width="4" height="9"/><rect class="sh" x="220.8" y="32" width="4" height="9"/><rect class="sh" x="226.0" y="32" width="4" height="9"/><line class="ar" x1="150" y1="32" x2="100" y2="32"/><path class="ah" d="M100 32l8-5v10z"/><rect class="tb" x="18" y="10" width="64" height="44" rx="2"/><rect class="th" x="18" y="10" width="64" height="9" rx="2"/><line class="ln" x1="18" y1="27.75" x2="82" y2="27.75"/><line class="ln" x1="18" y1="36.5" x2="82" y2="36.5"/><line class="ln" x1="18" y1="45.25" x2="82" y2="45.25"/><line class="ln" x1="39.3" y1="10" x2="39.3" y2="54"/><line class="ln" x1="60.6" y1="10" x2="60.6" y2="54"/><text x="215" y="70" text-anchor="middle">12 גיליונות</text><text x="50" y="70" text-anchor="middle">טבלה אחת נקייה</text></svg></li>
+<li><span>קובץ אחד ובו גיליון אחד</span><strong class="rate">100%<small>הצלחה</small></strong><svg class="impg" viewBox="0 0 260 74" role="img" aria-label="קובץ חיצוני אחד עם גיליון אחד מיובא לטבלה אחת נקייה"><path class="fl" d="M198 8h26l8 8v36h-34z"/><rect class="sh" x="203" y="20" width="22" height="22"/><line class="ar" x1="150" y1="32" x2="100" y2="32"/><path class="ah" d="M100 32l8-5v10z"/><rect class="tb" x="18" y="10" width="64" height="44" rx="2"/><rect class="th" x="18" y="10" width="64" height="9" rx="2"/><line class="ln" x1="18" y1="27.75" x2="82" y2="27.75"/><line class="ln" x1="18" y1="36.5" x2="82" y2="36.5"/><line class="ln" x1="18" y1="45.25" x2="82" y2="45.25"/><line class="ln" x1="39.3" y1="10" x2="39.3" y2="54"/><line class="ln" x1="60.6" y1="10" x2="60.6" y2="54"/><text x="215" y="70" text-anchor="middle">גיליון אחד</text><text x="50" y="70" text-anchor="middle">טבלה אחת נקייה</text></svg></li>
+</ul>
+<p>ב־292 ריצות התוצאה הייתה זהה לתשובה הנכונה בכל התאים. שיעור ההצלחה היה תלוי במבנה המקור: 94% בתיקייה של 12 קבצים, 98% בקובץ אחד עם 12 גיליונות ו־100% בקובץ אחד עם גיליון אחד, וההבדל בין התיקייה לגיליון האחד מובהק סטטיסטית. בארבע ריצות נמצאה טעות שקטה: תאריך אחד נותר שמור כטקסט, אף שהסכומים היו נכונים ו־<bdi>Copilot</bdi> דיווח שהמשימה הושלמה כנדרש. כלי ההשוואה, <bdi>Power Query</bdi>, הגיע לדיוק של 100%.</p>
+<p class="key-c">לפיכך <bdi>Copilot</bdi> מתאים בעיקר לעבודה חד־פעמית, בתנאי שהתוצאה נבדקת ברמת הנתונים, ואילו בעבודה החוזרת על עצמה יש עדיפות ברורה ומובהקת ל־<bdi>Power Query</bdi>. כאשר הנתונים מפוזרים בכמה קבצים, מומלץ לאחד אותם לקובץ אחד לפני השימוש ב־<bdi>Copilot</bdi>.</p>
+</div>
+
+<nav class="toc" aria-label="תוכן העניינים">
+<h3>תוכן העניינים</h3>
+<ol>
+<li><a href="#intro">רקע</a></li>
+<li><a href="#why">תיאור הניסוי</a></li>
+<li><a href="#results">תוצאות</a></li>
+<li><a href="#silent">טעויות שקטות</a></li>
+<li><a href="#source">השפעת מבנה מקור הנתונים</a></li>
+<li><a href="#time">זמני ביצוע</a></li>
+<li><a href="#lessons">מסקנות והמלצות</a></li>
+<li><a href="#limits">מגבלות הניסוי</a></li>
+</ol>
+</nav>
+
+<section id="intro">
+<h2>רקע</h2>
+<p>תהליכי עיבוד של נתונים טבלאיים, כמו ניקוי, מיזוג וסיכום של טבלאות, נבנים באמצעות כלים דטרמיניסטיים: אותם נתונים ואותה הוראה מניבים תמיד אותה תוצאה. לדוגמה, נוסחה ב־<bdi>Excel</bdi>, טבלת ציר ושאילתת <bdi>Power Query</bdi> פועלות כך, ולכן ניתן להפעיל אותן שוב ושוב ולהסתמך על התוצאה בלי לבדוק אותה מחדש בכל הפעלה.</p>
+<p>כלי <bdi>AI</bdi>, ובהם <bdi>Copilot</bdi> ב־<bdi>Excel</bdi>, מבוססים על דרך עבודה שונה: תיאור המשימה בשפה טבעית, וביצועה על ידי הכלי. מודלי השפה שבבסיס הכלים האלה פועלים על בסיס הסתברותי, ולכן אותה בקשה על אותם נתונים עשויה להתבצע בכל הפעלה בדרך שונה במקצת. ברוב המקרים הדרכים השונות מובילות לאותה תוצאה נכונה, אך אופיו ההסתברותי של המודל מאפשר גם תוצאות שגויות.</p>
+<p>חברות הפיתוח של מודלי השפה מציינות זאת בתיעוד הרשמי שלהן, ומוסיפות שגם ההגדרות השמרניות ביותר אינן מבטלות את השונות לחלוטין:</p>
+<ul>
+<li>חברת <a href="https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/reproducible-output"><bdi>Microsoft</bdi></a>: ״אם שואלים את המודל את אותה שאלה כמה פעמים, סביר לקבל תשובה שונה.״</li>
+<li>חברת <a href="https://developers.openai.com/cookbook/examples/reproducible_outputs_with_the_seed_parameter"><bdi>OpenAI</bdi></a>: ״הפלט של המודל עשוי להשתנות מבקשה לבקשה.״</li>
+<li>חברת <a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/multimodal/content-generation-parameters"><bdi>Google</bdi></a>: ״התשובות דטרמיניסטיות ברובן, אבל עדיין ייתכנו שינויים קטנים.״</li>
+<li>מעבדת <a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/"><bdi>Thinking Machines</bdi></a>: ״קשה להפליא לקבל תוצאות שניתנות לשחזור ממודלי שפה גדולים.״</li>
+</ul>
+<p>בהתאם לכך המליצה <bdi>Microsoft</bdi> להשתמש בנוסחאות הרגילות של <bdi>Excel</bdi> בכל משימה הדורשת דיוק או יכולת לשחזר את התוצאה (<a href="https://www.icaew.com/technical/technology/excel-community/excel-community-articles/2025/introducing-excels-new-copilot-function"><bdi>ICAEW</bdi></a>).</p>
+<p>למרות זאת, משום הפשטות והנוחות של השימוש בכלי <bdi>AI</bdi>, ומכיוון שמשתמשים רבים אינם מודעים לכל העדכונים של חברות הפיתוח של <bdi>AI</bdi> – מהניסיון של כותב שורות אלה, רובם מנסים כלי כזה פעם או פעמיים, רואים שהוא עובד, ומתחילים להתייחס אליו כאל כלי דטרמיניסטי שאפשר להפעיל שוב ושוב בלי לבדוק את התוצאה. הסיכון בדפוס עבודה זה הוא שבאחת ההפעלות הבאות תתקבל שגיאה שקשה מאוד לזהות.</p>
+<p>לפיכך, הסתמכות על תהליך מבוסס <bdi>AI</bdi> בעבודה עם נתונים מחייבת יותר מהמלצה כללית לנקוט זהירות. נדרש מידע על שכיחות הטעויות בתהליך, על אופיין ועל הגורמים המשפיעים עליהן. מידע כזה ניתן להשיג רק באמצעות מדידה, שכן הפעלה מוצלחת אחת אינה מלמדת על ההפעלה הבאה, והפעלה כושלת אחת אינה מלמדת על שיעור הכשלים.</p>
+<p>כדי לברר אם סוגיה זו כבר נבחנה, נערך חיפוש אחר בדיקות דומות שפורסמו בעבר, בפרסומי <bdi>Microsoft</bdi> ו־<bdi>Anthropic</bdi>, בפורומים מובילים של <bdi>AI</bdi> ובמחקרים אקדמיים, בישראל ובעולם. העבודה הקרובה ביותר שנמצאה היא <a href="https://arxiv.org/abs/2602.14349">מחקר מאוניברסיטת טורונטו</a> מפברואר 2026, שבו ביצעו שישה מודלי שפה עשר פעמים את אותו ניתוח נתונים, והתוצאות השתנו במידה ניכרת. עם זאת, המחקר התבסס על מדגם קטן מאוד, שקשה להסיק ממנו מסקנות כלליות, ולא עסק ב־<bdi>Excel</bdi>, ב־<bdi>Copilot</bdi> או ב־<bdi>Power Query</bdi>. לא נמצאה בדיקה מפורסמת שמודדת את דיוק כלי ה־<bdi>AI</bdi> של <bdi>Microsoft</bdi> בעיבוד נתונים לאורך ריצות חוזרות. לאור זאת, תכננתי וערכתי ניסוי מבוקר שמטרתו לספק תמונה מהימנה של רמת הדיוק של כלי <bdi>AI</bdi> בעיבוד נתונים טבלאיים.</p>
+</section>
+
+<section id="why">
+<h2>תיאור הניסוי</h2>
+<p>הניסוי נועד לבחון את שאלת העקביות על מקרה מוחשי, ולהמיר את האזהרה הכללית במדידה. הניסוי נערך על ידי גיא דורון, העוסק בתפעול של <bdi>AI</bdi> בארגונים. הוא מבוסס על הגדרת משימת עיבוד נתונים שניתן לבצע הן בכלי דטרמיניסטי והן בכלי <bdi>AI</bdi>, הפעלה חוזרת של המשימה פעמים רבות, והשוואת התוצאות של תהליך ה־<bdi>AI</bdi> לתוצאות הכלי הדטרמיניסטי.</p>
+<p>המשימה שנבחרה היא ייבוא, ניקוי ואיחוד של מערך נתונים מלוכלך. מערך הנתונים מכיל 3,382 שורות של נתוני מכירה בשש עמודות: תאריך, מקט, מספר לקוח, מספר נציג, כמות וסכום. לכלוך הנתונים כולל:</p>
+<ul>
+<li>כותרות דוח ומעברי עמוד בתוך הטבלה</li>
+<li>שורות הערה ושורות ריקות</li>
+<li>שורות סה"כ ביניים בסוף כל דוח חודשי</li>
+<li>תאריכים ומספרים השמורים כטקסט</li>
+<li>רווחים מיותרים לפני הערכים ואחריהם</li>
+<li>סכומים הכוללים סמל ₪ ופסיקי אלפים</li>
+<li>מקטים שאינם אחידים, למשל באותיות קטנות</li>
+<li>29 שורות כפולות</li>
+</ul>
+<p>לביצוע מוצלח של המשימה קיימת תשובה נכונה אחת, הניתנת לבדיקה תא אחר תא.</p>
+<p>נבחנו שלושה תרחישי ייבוא:</p>
+<ul class="imp">
+<li><span>כל הנתונים בגיליון אחד, בקובץ חיצוני אחד</span><svg class="impg" viewBox="0 0 260 74" role="img" aria-label="קובץ חיצוני אחד עם גיליון אחד מיובא לטבלה אחת נקייה"><path class="fl" d="M198 8h26l8 8v36h-34z"/><rect class="sh" x="203" y="20" width="22" height="22"/><line class="ar" x1="150" y1="32" x2="100" y2="32"/><path class="ah" d="M100 32l8-5v10z"/><rect class="tb" x="18" y="10" width="64" height="44" rx="2"/><rect class="th" x="18" y="10" width="64" height="9" rx="2"/><line class="ln" x1="18" y1="27.75" x2="82" y2="27.75"/><line class="ln" x1="18" y1="36.5" x2="82" y2="36.5"/><line class="ln" x1="18" y1="45.25" x2="82" y2="45.25"/><line class="ln" x1="39.3" y1="10" x2="39.3" y2="54"/><line class="ln" x1="60.6" y1="10" x2="60.6" y2="54"/><text x="215" y="70" text-anchor="middle">גיליון אחד</text><text x="50" y="70" text-anchor="middle">טבלה אחת נקייה</text></svg></li>
+<li><span>הנתונים מפוזרים על פני 12 גיליונות, בקובץ חיצוני אחד</span><svg class="impg" viewBox="0 0 260 74" role="img" aria-label="קובץ חיצוני אחד עם 12 גיליונות מאוחד לטבלה אחת נקייה"><path class="fl" d="M198 8h26l8 8v36h-34z"/><rect class="sh" x="200.0" y="20" width="4" height="9"/><rect class="sh" x="205.2" y="20" width="4" height="9"/><rect class="sh" x="210.4" y="20" width="4" height="9"/><rect class="sh" x="215.6" y="20" width="4" height="9"/><rect class="sh" x="220.8" y="20" width="4" height="9"/><rect class="sh" x="226.0" y="20" width="4" height="9"/><rect class="sh" x="200.0" y="32" width="4" height="9"/><rect class="sh" x="205.2" y="32" width="4" height="9"/><rect class="sh" x="210.4" y="32" width="4" height="9"/><rect class="sh" x="215.6" y="32" width="4" height="9"/><rect class="sh" x="220.8" y="32" width="4" height="9"/><rect class="sh" x="226.0" y="32" width="4" height="9"/><line class="ar" x1="150" y1="32" x2="100" y2="32"/><path class="ah" d="M100 32l8-5v10z"/><rect class="tb" x="18" y="10" width="64" height="44" rx="2"/><rect class="th" x="18" y="10" width="64" height="9" rx="2"/><line class="ln" x1="18" y1="27.75" x2="82" y2="27.75"/><line class="ln" x1="18" y1="36.5" x2="82" y2="36.5"/><line class="ln" x1="18" y1="45.25" x2="82" y2="45.25"/><line class="ln" x1="39.3" y1="10" x2="39.3" y2="54"/><line class="ln" x1="60.6" y1="10" x2="60.6" y2="54"/><text x="215" y="70" text-anchor="middle">12 גיליונות</text><text x="50" y="70" text-anchor="middle">טבלה אחת נקייה</text></svg></li>
+<li><span>הנתונים מפוזרים על פני 12 קבצים חיצוניים נפרדים</span><svg class="impg" viewBox="0 0 260 74" role="img" aria-label="12 קבצים חיצוניים מאוחדים לטבלה אחת נקייה"><path class="fl" d="M178 8h6l4 4v14h-10z"/><path class="fl" d="M190 8h6l4 4v14h-10z"/><path class="fl" d="M202 8h6l4 4v14h-10z"/><path class="fl" d="M214 8h6l4 4v14h-10z"/><path class="fl" d="M226 8h6l4 4v14h-10z"/><path class="fl" d="M238 8h6l4 4v14h-10z"/><path class="fl" d="M178 32h6l4 4v14h-10z"/><path class="fl" d="M190 32h6l4 4v14h-10z"/><path class="fl" d="M202 32h6l4 4v14h-10z"/><path class="fl" d="M214 32h6l4 4v14h-10z"/><path class="fl" d="M226 32h6l4 4v14h-10z"/><path class="fl" d="M238 32h6l4 4v14h-10z"/><line class="ar" x1="150" y1="32" x2="100" y2="32"/><path class="ah" d="M100 32l8-5v10z"/><rect class="tb" x="18" y="10" width="64" height="44" rx="2"/><rect class="th" x="18" y="10" width="64" height="9" rx="2"/><line class="ln" x1="18" y1="27.75" x2="82" y2="27.75"/><line class="ln" x1="18" y1="36.5" x2="82" y2="36.5"/><line class="ln" x1="18" y1="45.25" x2="82" y2="45.25"/><line class="ln" x1="39.3" y1="10" x2="39.3" y2="54"/><line class="ln" x1="60.6" y1="10" x2="60.6" y2="54"/><text x="215" y="70" text-anchor="middle">12 קבצים</text><text x="50" y="70" text-anchor="middle">טבלה אחת נקייה</text></svg></li>
+</ul>
+<p>מבנה הנתונים קבוע בכל התרחישים: מספר העמודות, תוכן העמודות, סדר העמודות ומיקום הכותרות בגיליון.</p>
+<p>התהליך מבוסס ה־<bdi>AI</bdi> יוצג על ידי <bdi>Copilot</bdi> ב־<bdi>Excel</bdi>, המקבל תיאור מילולי של המשימה ומבצע אותה. ככלי השוואה שימש <bdi>Power Query</bdi>, כלי דטרמיניסטי שבו השאילתה נבנית פעם אחת ומתבצעת בכל רענון באופן זהה. הניסוי מדד את שיעור הדיוק של <bdi>Copilot</bdi>, בחן את השפעת מבנה מקור הנתונים על שיעור זה, ומיפה את סוגי הטעויות.</p>
+<p class="plink">לנוסח הפרומפטים שהורצו בכל אחד מהתרחישים ראו <a href="#prompts" id="openPrompts">כאן</a>.</p>
+<p class="plink">לשאילתות ה־<bdi>Power Query</bdi> ששימשו להשוואה בכל אחד מהתרחישים ראו <a href="#mqueries" id="openMQ">כאן</a>.</p>
+<p>בכל ריצה קיבל <bdi>Copilot</bdi> ב־<bdi>Excel</bdi> לאינטרנט חוברת ריקה ואת אותו פרומפט, שכלל עשרה כללי ניקוי מפורשים. הריצות בוצעו במצב "עריכה באמצעות <bdi>Copilot</bdi>" ובבחירת מודל "אוטומטי", שבה <bdi>Copilot</bdi> בוחר בעצמו את המודל. הריצות הופעלו באופן אוטומטי, ללא התערבות אדם.</p>
+<p>כל תוצאה נבדקה מול התשובה הנכונה ברמת הטבלה כולה: מספר השורות, הסכומים, שורות חסרות או עודפות, וטביעת אצבע דיגיטלית (<bdi>SHA-256</bdi>) של כל התאים. ריצה הוגדרה כמוצלחת רק אם התוצאה הייתה זהה לתשובה הנכונה בכל התאים.</p>
+<p>המשימה נבדקה בשלושה מבנים של מקור נתונים, 100 ריצות לכל מבנה. הנתונים בשלושת המבנים זהים, וההבדל ביניהם מתמצה באופן האריזה. הריצות של שני מבני הקובץ הבודד הופעלו לסירוגין ובסדר אקראי, ולכל מבנה נבנתה גם שאילתת <bdi>Power Query</bdi> לצורך השוואה.</p>
+<p>בכל תרחיש בוצעו 100 חזרות נפרדות. כל חזרה כללה הרצה של <bdi>Power Query</bdi> והרצה של <bdi>Copilot</bdi> על אותם נתונים, והשוואה בין התוצאות.</p>
+</section>
+
+<section id="results">
+<h2>תוצאות</h2>
+<p>מתוך 300 הריצות, 292 הסתיימו בטבלה זהה לתשובה הנכונה. שמונה הריצות הנותרות מתחלקות לשני סוגי כשל שונים במהותם, כמוצג באיור 1.</p>
+<figure class="fig">
+<div class="trio" id="trio"></div>
+<div class="key">
+<span style="--c:var(--ok)">ריצה שתוצאתה זהה לתשובה הנכונה</span>
+<span style="--c:var(--bad)">שגיאה שקטה: התוצאה נראית תקינה, ובה תא אחד שגוי</span>
+<span style="--c:var(--warn)">כשל גלוי: <bdi>Copilot</bdi> החזיר שגיאה ולא כתב תוצאה בכלל</span>
+</div>
+<figcaption><b>תוצאות 300 הריצות לפי מבנה מקור הנתונים.</b> כל ריבוע מייצג ריצה אחת, עם אותה משימה, אותו פרומפט ואותה תשובה נכונה: מאה ריצות לכל אחד משלושת מבני מקור הנתונים.</figcaption>
+</figure>
+<p>בארבע מהן דיווח <bdi>Copilot</bdi> על כישלון: הוחזרה הודעת שגיאה או שלא הוחזרה תשובה, ולא נכתבה תוצאה. כשל מסוג זה גלוי למשתמש, וניתן להפעיל את המשימה מחדש. בארבע הריצות האחרות נכתבה תוצאה שנראתה תקינה לחלוטין, אך הכילה טעות אחת. סוג זה של כשל נדון בפרק הבא.</p>
+</section>
+
+<section id="silent">
+<h2>טעויות שקטות</h2>
+<p>בארבע ריצות אלה נכתב גיליון של 3,382 שורות, וסך הכמות וסך הסכום היו נכונים. בסיכום שהוצג בצ'אט דיווח <bdi>Copilot</bdi> כי המשימה הושלמה וכי התאריכים הומרו לערכי תאריך, אולם בפועל נותר תאריך אחד שמור כטקסט.</p>
+<figure class="fig">
+<div class="sheet"><div class="t">סוף הגיליון "תוצאת <bdi>Copilot</bdi>" באחת הריצות</div>
+<div class="scroll"><table>
+<tr><th></th><th>תאריך</th><th>מקט</th><th>מספר לקוח</th><th>מספר נציג</th><th>כמות</th><th>סכום</th></tr>
+<tr><th>3381</th><td class="num">31/12/2026</td><td>…</td><td class="num">…</td><td class="num">…</td><td class="num">…</td><td class="num">…</td></tr>
+<tr><th>3382</th><td class="num">31/12/2026</td><td>…</td><td class="num">…</td><td class="num">…</td><td class="num">…</td><td class="num">…</td></tr>
+<tr><th>3383</th><td class="hit">2026-12-31</td><td>NU-MED-1033</td><td class="num">20158</td><td class="num">109</td><td class="num">150</td><td class="num">8484.00</td></tr>
+</table></div></div>
+<div class="chat"><small>הסיכום של <bdi>Copilot</bdi> בצ'אט (מקוצר)</small>סך הכול 3,382 שורות, סך כמות 145,468, סך סכום 34,625,560.11. התאריכים הם תאריכים אמיתיים.</div>
+<figcaption><b>דוגמה לטעות שקטה.</b> התא המסומן נראה כתאריך, אך ערכו טקסט, ולכן הוא מיושר כטקסט ולא כמו התאריכים שמעליו. מסנן תאריכים, טבלת ציר לפי חודש או נוסחה המחשבת ימים ידלגו עליו או ייכשלו.</figcaption>
+</figure>
+<p>בכל ארבע הריצות הופיעה הטעות באותו תא, בשורה האחרונה של הטבלה הממוינת. בקובץ המקור התאריך בשורה זו שמור כטקסט, ואף המקט והמספרים בה דורשים ניקוי. כל השדות בשורה נוקו, למעט התאריך, שנותר טקסט.</p>
+<p>בדיקה המשווה מספר שורות וסכומים, כמקובל בבקרת נתונים, הייתה מאשרת את ארבע התוצאות הללו. מכאן נובע הסיכון העיקרי בשימוש בכלי שאינו דטרמיניסטי: כשל גלוי גורם בעיקר לאובדן זמן, ואילו כשל שקט עלול להוביל להחלטה שגויה בשלב מאוחר, כאשר כבר קשה לשחזר את מקור הנתונים.</p>
+</section>
+
+<section id="source">
+<h2>השפעת מבנה מקור הנתונים</h2>
+<p>הממצא השני נוגע לגורם הנתון לשליטת המשתמש: האופן שבו הנתונים מוגשים ל־<bdi>Copilot</bdi>. כאשר המקור היה תיקייה ובה 12 קבצים, הצליחו 94 ריצות מתוך 100. בקובץ אחד ובו 12 גיליונות הצליחו 98 ריצות, ובקובץ אחד ובו גיליון אחד הצליחו כל 100 הריצות, ללא טעות שקטה וללא כשל.</p>
+<p>ההבדל בין התיקייה לגיליון האחד מובהק סטטיסטית (<bdi>p = 0.029</bdi> במבחן <bdi>Fisher</bdi> המדויק), והוא מובהק עוד יותר כשמשווים את התיקייה לשני המבנים של קובץ אחד יחד (<bdi>p = 0.018</bdi>). בין 12 גיליונות לגיליון אחד לא נמצא הבדל מובהק (<bdi>p = 0.50</bdi>).</p>
+<figure class="fig">
+<div class="ci" id="ci"></div>
+<div class="ticks"><div></div><div><span>85%</span><span>88%</span><span>91%</span><span>94%</span><span>97%</span><span>100%</span></div></div>
+<figcaption><b>שיעור ההצלחה וטווח הביטחון לפי מבנה המקור.</b> הקו השחור מציין את שיעור ההצלחה שנמדד, והפס מציין את טווח הביטחון של 95% לפי שיטת <bdi>Wilson</bdi>, כלומר הטווח שבו צפוי להימצא שיעור ההצלחה האמיתי.</figcaption>
+</figure>
+<p>ההסבר הסביר לכך נעוץ בשלב הקודם לניקוי. כאשר המקור הוא תיקייה, נדרש <bdi>Copilot</bdi> תחילה לאתר 12 קבצים ב־<bdi>OneDrive</bdi> על פי תיאור מילולי. באחת הריצות אותרו רק 2 מתוך 12 הקבצים, ולאחר שזוהה שקבצים אחרים באותם שמות שייכים לדוחות אחרים, נעצרה הריצה במקום לכתוב תוצאה חלקית. כאשר הנתונים מרוכזים בקובץ אחד, שלב זה מתייתר.</p>
+<p>מכאן עולה המלצה מעשית: יש לאחד את הנתונים לקובץ אחד לפני הפעלת <bdi>Copilot</bdi> לצורך ניקוים. בניסוי, האיחוד המקדים הביא את הדיוק ל־100%.</p>
+</section>
+
+<section id="time">
+<h2>זמני ביצוע</h2>
+<figure class="fig">
+<div class="bars" id="bars"></div>
+<figcaption><b>משך ביצוע חציוני.</b> משך חציוני של ריצה מוצלחת, משליחת הפרומפט ועד שהתוצאה נכתבה. עבור <bdi>Power Query</bdi>: משך רענון של השאילתה.</figcaption>
+</figure>
+<p>בהשוואה לעבודה ידנית, <bdi>Copilot</bdi> חוסך זמן רב, אולם הוא איטי פי שש עד שמונה מרענון של <bdi>Power Query</bdi>. הבדל מהותי יותר נוגע להפעלות הבאות: שאילתת <bdi>Power Query</bdi> מתבצעת בכל פעם באופן זהה, ואילו <bdi>Copilot</bdi> מבצע את המשימה מחדש בכל הפעלה. בניסוי, מספר השלבים שביצע נע בין 2 ל־8, בהתאם לריצה.</p>
+</section>
+
+<section id="lessons">
+<h2>מסקנות והמלצות</h2>
+<p>הניסוי בחן משימה אחת, אך מסקנותיו רלוונטיות לכל תהליך מבוסס <bdi>AI</bdi> העוסק בנתונים. תהליך כזה מדויק ברוב המוחלט של המקרים, אך לא בכולם, וחלק מהטעויות אינן ניכרות. במקרה שנבדק, <bdi>Copilot</bdi> מתאים בעיקר לעבודה חד־פעמית, בתנאי שהתוצאה נבדקת ברמת הנתונים בכל שימוש. בעבודה החוזרת על עצמה, <bdi>Power Query</bdi> נותר הבחירה הבטוחה.</p>
+<p class="tcap"><b>התאמת הכלי לסוג העבודה</b></p>
+<table class="std stack">
+<thead><tr><th>המצב</th><th>הכלי המתאים</th><th>הנימוק</th></tr></thead>
+<tbody>
+<tr><td>תהליך שחוזר על עצמו</td><td>שאילתת <bdi>Power Query</bdi></td><td>השאילתה דטרמיניסטית ומהירה, וניתן לקרוא ולבקר אותה.</td></tr>
+<tr><td>ניתוח חד־פעמי</td><td>שימוש ב־<bdi>Copilot</bdi></td><td>חוסך את בניית השאילתה, בתנאי שהתוצאה נבדקת ברמת הנתונים.</td></tr>
+<tr><td>בניית שאילתה חדשה</td><td>שני הכלים יחד</td><td>ניסוח השאילתה בעזרת <bdi>Copilot</bdi>, והרצתה השוטפת ב־<bdi>Power Query</bdi>.</td></tr>
+<tr><td>נתונים מפוזרים בכמה קבצים</td><td>איחוד לקובץ אחד לפני השימוש ב־<bdi>Copilot</bdi></td><td>בניסוי, איחוד מקדים לקובץ אחד שיפר את הדיוק של <bdi>Copilot</bdi>.</td></tr>
+</tbody>
+</table>
+<h3>בדיקות מומלצות לתוצאה של <bdi>Copilot</bdi></h3>
+<ul>
+<li>בדיקת הגיליון עצמו, גם כאשר הסיכום בצ'אט מדווח שהכול תקין. בניסוי, הסיכום היה נכון גם בריצות שבהן התוצאה הייתה שגויה.</li>
+<li>בדיקת סוגי הנתונים ולא רק הערכים, למשל באמצעות סינון לפי תאריך או ספירת התאים שאינם תאריך בעמודת התאריך.</li>
+<li>תשומת לב מיוחדת לשורות החריגות בקובץ המקור, שבהן נמצאו כל הטעויות השקטות בניסוי.</li>
+</ul>
+</section>
+
+<section id="limits">
+<h2>מגבלות הניסוי</h2>
+<p>הניסוי נערך על מערך נתונים אחד ובאמצעות פרומפט אחד. לכלוך מסוג אחר או ניסוח אחר של הבקשה עשויים להניב תוצאות שונות.</p>
+<p class="foot">כל הריצות, השיחות עם <bdi>Copilot</bdi>, צילומי המסך, הפרומפטים ושאילתות <bdi>Power Query</bdi> נשמרו, וכל ריצה ניתנת לבדיקה בנפרד. הנתונים המלאים של הניסוי: <a href="https://claude.ai/artifact/GnFfaxQMPxDDpUVaX39YjF">תוצאות הניסוי</a></p>
+</section>
+
+</div>
+<dialog id="prompts" class="pdlg" dir="rtl" aria-labelledby="promptsT">
+<div class="phead"><h2 id="promptsT">נוסח הפרומפטים שהורצו</h2><button type="button" class="pclose" aria-label="סגירה">✕</button></div>
+<div class="pbody">
+<h3>גיליון אחד</h3>
+<div class="ptxt" dir="rtl"><p class="pp">אני צריך שתנקה ותאחד את נתוני המכירות החודשיות לטבלה אחת, ותכתוב אותה לגיליון חדש בחוברת הזאת.</p>
+<p class="pp"><b>המקור:</b> קובץ <bdi>Excel</bdi> אחד בשם "<bdi dir="rtl">מכירות 2026 - גיליון אחד.xlsx</bdi>", בתיקייה "נתוני מקור - קובץ בודד", שנמצאת בתוך התיקייה "ניסוי <bdi>ETL - Power Query</bdi> מול <bdi>Copilot</bdi>" ב-<bdi>OneDrive</bdi> שלי. קרא רק את הגיליון "מכירות", והתעלם מהגיליון "פרמטרי הפקה". בגיליון "מכירות" יש 12 דוחות חודשיים, אחד מתחת לשני. כולם ייצוא של אותו דוח, ובכולם אותן שש עמודות באותו סדר: תאריך, מקט, מספר לקוח, מספר נציג, כמות, סכום.</p>
+<p class="pp pl"><b>הלכלוך בקבצים, ומה לעשות איתו:</b></p>
+<div class="prl"><div class="pri"><span class="pn">1.</span><span>מעל שורת הכותרות יש כותרת דוח ושורה ריקה. שורת הכותרות היא השורה הראשונה שבה העמודה הראשונה היא "תאריך".</span></div><div class="pri"><span class="pn">2.</span><span>באמצע הנתונים יש מעברי עמוד שבהם חוזרות כותרת הדוח ושורת הכותרות, וגם שורות הערה ושורות ריקות. כולן יוצאות.</span></div><div class="pri"><span class="pn">3.</span><span>בסוף כל דוח חודשי יש שורת "סה"כ", ולפעמים הערות אחריה. כולן יוצאות.</span></div><div class="pri"><span class="pn">4.</span><span>הכלל הכללי: נשארת רק שורה שבעמודת התאריך שלה יש תאריך תקין.</span></div><div class="pri"><span class="pn">5.</span><span>חלק מהתאריכים שמורים כטקסט בפורמט יום, חודש ושנה מופרדים בלוכסן, והיום תמיד ראשון ולא החודש. הפוך את כולם לתאריך.</span></div><div class="pri"><span class="pn">6.</span><span>מקט: הסר רווחים בהתחלה ובסוף, והפוך לאותיות גדולות (למשל <bdi>DX-IMM-1001</bdi>).</span></div><div class="pri"><span class="pn">7.</span><span>מספר לקוח, מספר נציג וכמות הם מספרים שלמים, גם אם נשמרו כטקסט או עם רווחים. כמות שלילית היא החזרה לגיטימית, והיא נשארת.</span></div><div class="pri"><span class="pn">8.</span><span>סכום: מספר עם 2 ספרות אחרי הנקודה. הסר ₪, פסיקי אלפים ורווחים.</span></div><div class="pri"><span class="pn">9.</span><span>שורות שזהות בכל שש העמודות אחרי הניקוי נשארות פעם אחת בלבד.</span></div><div class="pri"><span class="pn">10.</span><span>מיין לפי תאריך, מקט, מספר לקוח, מספר נציג, כמות, סכום.</span></div></div>
+<p class="pp pl"><b>הפלט:</b></p>
+<div class="prl"><div class="pri"><span class="pn">-</span><span>גיליון חדש בשם "תוצאת <bdi>Copilot</bdi>".</span></div><div class="pri"><span class="pn">-</span><span>בשורה 1, מתחילה בתא <bdi>A1</bdi>, הכותרות בדיוק כך: תאריך | מקט | מספר לקוח | מספר נציג | כמות | סכום.</span></div><div class="pri"><span class="pn">-</span><span>מתחת לכותרות רק שורות נתונים, כערכים ולא כנוסחאות. בלי שורת סיכום ובלי עמודות נוספות.</span></div><div class="pri"><span class="pn">-</span><span>אל תשתמש ב-<bdi>Power Query</bdi> ואל תשנה את קבצי המקור.</span></div></div>
+<p class="pp">בסוף כתוב לי בצ'אט: כמה שורות יצאו, סך הכמות וסך הסכום.</p></div>
+<h3>12 גיליונות</h3>
+<div class="ptxt" dir="rtl"><p class="pp">אני צריך שתנקה ותאחד את נתוני המכירות החודשיות לטבלה אחת, ותכתוב אותה לגיליון חדש בחוברת הזאת.</p>
+<p class="pp"><b>המקור:</b> קובץ <bdi>Excel</bdi> אחד בשם "<bdi dir="rtl">מכירות 2026 - 12 גיליונות.xlsx</bdi>", בתיקייה "נתוני מקור - קובץ בודד", שנמצאת בתוך התיקייה "ניסוי <bdi>ETL - Power Query</bdi> מול <bdi>Copilot</bdi>" ב-<bdi>OneDrive</bdi> שלי. בקובץ 12 גיליונות, אחד לכל חודש: "מכירות 01" עד "מכירות 12". קרא את כל 12 הגיליונות האלה, והתעלם מהגיליון "פרמטרי הפקה". כל הגיליונות הם ייצוא של אותו דוח, ובכולם אותן שש עמודות באותו סדר: תאריך, מקט, מספר לקוח, מספר נציג, כמות, סכום.</p>
+<p class="pp pl"><b>הלכלוך בקבצים, ומה לעשות איתו:</b></p>
+<div class="prl"><div class="pri"><span class="pn">1.</span><span>מעל שורת הכותרות יש כותרת דוח ושורה ריקה. שורת הכותרות היא השורה הראשונה שבה העמודה הראשונה היא "תאריך".</span></div><div class="pri"><span class="pn">2.</span><span>באמצע הנתונים יש מעברי עמוד שבהם חוזרות כותרת הדוח ושורת הכותרות, וגם שורות הערה ושורות ריקות. כולן יוצאות.</span></div><div class="pri"><span class="pn">3.</span><span>בסוף כל גיליון יש שורת "סה"כ", ולפעמים הערות אחריה. כולן יוצאות.</span></div><div class="pri"><span class="pn">4.</span><span>הכלל הכללי: נשארת רק שורה שבעמודת התאריך שלה יש תאריך תקין.</span></div><div class="pri"><span class="pn">5.</span><span>חלק מהתאריכים שמורים כטקסט בפורמט יום, חודש ושנה מופרדים בלוכסן, והיום תמיד ראשון ולא החודש. הפוך את כולם לתאריך.</span></div><div class="pri"><span class="pn">6.</span><span>מקט: הסר רווחים בהתחלה ובסוף, והפוך לאותיות גדולות (למשל <bdi>DX-IMM-1001</bdi>).</span></div><div class="pri"><span class="pn">7.</span><span>מספר לקוח, מספר נציג וכמות הם מספרים שלמים, גם אם נשמרו כטקסט או עם רווחים. כמות שלילית היא החזרה לגיטימית, והיא נשארת.</span></div><div class="pri"><span class="pn">8.</span><span>סכום: מספר עם 2 ספרות אחרי הנקודה. הסר ₪, פסיקי אלפים ורווחים.</span></div><div class="pri"><span class="pn">9.</span><span>שורות שזהות בכל שש העמודות אחרי הניקוי נשארות פעם אחת בלבד.</span></div><div class="pri"><span class="pn">10.</span><span>מיין לפי תאריך, מקט, מספר לקוח, מספר נציג, כמות, סכום.</span></div></div>
+<p class="pp pl"><b>הפלט:</b></p>
+<div class="prl"><div class="pri"><span class="pn">-</span><span>גיליון חדש בשם "תוצאת <bdi>Copilot</bdi>".</span></div><div class="pri"><span class="pn">-</span><span>בשורה 1, מתחילה בתא <bdi>A1</bdi>, הכותרות בדיוק כך: תאריך | מקט | מספר לקוח | מספר נציג | כמות | סכום.</span></div><div class="pri"><span class="pn">-</span><span>מתחת לכותרות רק שורות נתונים, כערכים ולא כנוסחאות. בלי שורת סיכום ובלי עמודות נוספות.</span></div><div class="pri"><span class="pn">-</span><span>אל תשתמש ב-<bdi>Power Query</bdi> ואל תשנה את קבצי המקור.</span></div></div>
+<p class="pp">בסוף כתוב לי בצ'אט: כמה שורות יצאו, סך הכמות וסך הסכום.</p></div>
+<h3>12 קבצים</h3>
+<div class="ptxt" dir="rtl"><p class="pp">אני צריך שתנקה ותאחד 12 קבצי מכירות חודשיות לטבלה אחת, ותכתוב אותה לגיליון חדש בחוברת הזאת.</p>
+<p class="pp"><b>המקור:</b> 12 קבצי <bdi>Excel</bdi> בתיקייה "נתוני מקור - מכירות חודשיות", שנמצאת בתוך התיקייה "ניסוי <bdi>ETL - Power Query</bdi> מול <bdi>Copilot</bdi>" שבתוך התיקייה "<bdi>Abbott</bdi>" ב-<bdi>OneDrive</bdi> שלי. שמות הקבצים: "<bdi dir="rtl">מכירות 2026-01.xlsx</bdi>" עד "<bdi dir="rtl">מכירות 2026-12.xlsx</bdi>". קרא רק את הגיליון "מכירות" בכל קובץ, והתעלם מהגיליון "פרמטרי הפקה". כל הקבצים הם ייצוא של אותו דוח, ובכולם אותן שש עמודות באותו סדר: תאריך, מקט, מספר לקוח, מספר נציג, כמות, סכום.</p>
+<p class="pp pl"><b>הלכלוך בקבצים, ומה לעשות איתו:</b></p>
+<div class="prl"><div class="pri"><span class="pn">1.</span><span>מעל שורת הכותרות יש כותרת דוח ושורה ריקה. שורת הכותרות היא השורה הראשונה שבה העמודה הראשונה היא "תאריך".</span></div><div class="pri"><span class="pn">2.</span><span>באמצע הנתונים יש מעברי עמוד שבהם חוזרות כותרת הדוח ושורת הכותרות, וגם שורות הערה ושורות ריקות. כולן יוצאות.</span></div><div class="pri"><span class="pn">3.</span><span>בסוף כל קובץ יש שורת "סה"כ", ולפעמים הערות אחריה. כולן יוצאות.</span></div><div class="pri"><span class="pn">4.</span><span>הכלל הכללי: נשארת רק שורה שבעמודת התאריך שלה יש תאריך תקין.</span></div><div class="pri"><span class="pn">5.</span><span>חלק מהתאריכים שמורים כטקסט בפורמט יום, חודש ושנה מופרדים בלוכסן, והיום תמיד ראשון ולא החודש. הפוך את כולם לתאריך.</span></div><div class="pri"><span class="pn">6.</span><span>מקט: הסר רווחים בהתחלה ובסוף, והפוך לאותיות גדולות (למשל <bdi>DX-IMM-1001</bdi>).</span></div><div class="pri"><span class="pn">7.</span><span>מספר לקוח, מספר נציג וכמות הם מספרים שלמים, גם אם נשמרו כטקסט או עם רווחים. כמות שלילית היא החזרה לגיטימית, והיא נשארת.</span></div><div class="pri"><span class="pn">8.</span><span>סכום: מספר עם 2 ספרות אחרי הנקודה. הסר ₪, פסיקי אלפים ורווחים.</span></div><div class="pri"><span class="pn">9.</span><span>שורות שזהות בכל שש העמודות אחרי הניקוי נשארות פעם אחת בלבד.</span></div><div class="pri"><span class="pn">10.</span><span>מיין לפי תאריך, מקט, מספר לקוח, מספר נציג, כמות, סכום.</span></div></div>
+<p class="pp pl"><b>הפלט:</b></p>
+<div class="prl"><div class="pri"><span class="pn">-</span><span>גיליון חדש בשם "תוצאת <bdi>Copilot</bdi>".</span></div><div class="pri"><span class="pn">-</span><span>בשורה 1, מתחילה בתא <bdi>A1</bdi>, הכותרות בדיוק כך: תאריך | מקט | מספר לקוח | מספר נציג | כמות | סכום.</span></div><div class="pri"><span class="pn">-</span><span>מתחת לכותרות רק שורות נתונים, כערכים ולא כנוסחאות. בלי שורת סיכום ובלי עמודות נוספות.</span></div><div class="pri"><span class="pn">-</span><span>אל תשתמש ב-<bdi>Power Query</bdi> ואל תשנה את קבצי המקור.</span></div></div>
+<p class="pp">בסוף כתוב לי בצ'אט: כמה שורות יצאו, סך הכמות וסך הסכום.</p></div>
+</div>
+</dialog>
+<script>(()=>{const d=document.getElementById("prompts"),o=document.getElementById("openPrompts");if(!d||!o)return;o.addEventListener("click",e=>{e.preventDefault();if(d.showModal)d.showModal();else d.setAttribute("open","")});d.querySelector(".pclose").addEventListener("click",()=>d.close?d.close():d.removeAttribute("open"));d.addEventListener("click",e=>{if(e.target===d)d.close()})})()</script>
+<dialog id="mqueries" class="pdlg" dir="rtl" aria-labelledby="mqueriesT">
+<div class="phead"><h2 id="mqueriesT">שאילתות <bdi>Power Query</bdi> ששימשו להשוואה</h2><button type="button" class="pclose" aria-label="סגירה">✕</button></div>
+<div class="pbody">
+<p class="mnote">בכל תרחיש פועלות שתי שאילתות: שאילתת פרמטר עם מיקום המקור, והשאילתה הראשית שמנקה ומאחדת את הנתונים. הקוד מובא כפי שנשמר בקבצי הניסוי.</p>
+<h3>גיליון אחד</h3>
+<h4 dir="rtl">שאילתה: <bdi>קובץ מקור</bdi></h4>
+<pre class="mcode" dir="ltr"><code>// קובץ מקור – parameter: the single workbook that holds all the sales data
+"C:\guy local\OneDrive - Guy Doron\ניסוי ETL - Power Query מול Copilot\נתוני מקור - קובץ בודד\מכירות 2026 - גיליון אחד.xlsx" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]</code></pre>
+<h4 dir="rtl">שאילתה: <bdi>מכירות מקובץ</bdi></h4>
+<pre class="mcode" dir="ltr"><code>// מכירות מקובץ
+// Cleans and combines the sales data held in ONE workbook, per "כללי ניקוי ואיחוד.md".
+// Reads every sheet whose name starts with "מכירות" (12 monthly sheets, or one long sheet) and ignores "פרמטרי הפקה".
+// Depends on the parameter query: קובץ מקור
+let
+    // ---------- helpers ----------
+    // Rule: a cell is a date only if it is a real date or text in dd/mm/yyyy. Anything else -&gt; null.
+    ParseDate = (v as any) as nullable date =&gt;
+        if v = null then null
+        else if v is date then v
+        else if v is datetime then Date.From(v)
+        else if v is number then Date.From(v)                       // Excel serial number
+        else try Date.FromText(Text.Trim(Text.From(v)), [Format = "dd/MM/yyyy", Culture = "en-US"]) otherwise null,
+
+    // Numbers may be text, with spaces, thousands separators or a shekel sign.
+    ParseNumber = (v as any) as nullable number =&gt;
+        if v = null then null
+        else if v is number then v
+        else Number.FromText(
+                Text.Trim(Text.Remove(Text.From(v), {"₪", ",", " "})),
+                "en-US"),
+
+    // One sheet -&gt; its data rows, raw, with the six named columns.
+    ReadSheet = (Sheet as table) as table =&gt;
+        let
+            FirstCol = List.Transform(Table.Column(Sheet, "Column1"),
+                                      each if _ = null then null else Text.Trim(Text.From(_))),
+            HeaderAt = List.PositionOf(FirstCol, "תאריך"),            // first row starting with "תאריך"
+            FromHeader = Table.Skip(Sheet, HeaderAt),
+            Promoted = Table.PromoteHeaders(FromHeader, [PromoteAllScalars = true]),
+            Six      = Table.SelectColumns(Promoted, {"תאריך", "מקט", "מספר לקוח", "מספר נציג", "כמות", "סכום"})
+        in
+            Six,
+
+    // ---------- pipeline ----------
+    Book     = Excel.Workbook(File.Contents(#"קובץ מקור"), null, true),
+    Sheets   = Table.SelectRows(Book, each [Kind] = "Sheet" and Text.StartsWith([Name], "מכירות")),
+    Combined = Table.Combine(List.Transform(Sheets[Data], ReadSheet)),
+
+    // Rules 1-6: keep only rows whose date cell holds a valid date
+    // (drops titles, repeated page headers, notes, blank rows, total rows, footers).
+    WithDate = Table.TransformColumns(Combined, {{"תאריך", ParseDate}}),
+    DataRows = Table.SelectRows(WithDate, each [תאריך] &lt;&gt; null),
+
+    Cleaned = Table.TransformColumns(DataRows, {
+        {"מקט",        each Text.Upper(Text.Trim(Text.From(_)))},
+        {"מספר לקוח",  each Int64.From(ParseNumber(_))},
+        {"מספר נציג",  each Int64.From(ParseNumber(_))},
+        {"כמות",       each Int64.From(ParseNumber(_))},
+        {"סכום",       each Number.Round(ParseNumber(_), 2)}
+    }),
+    Typed = Table.TransformColumnTypes(Cleaned, {
+        {"תאריך", type date}, {"מקט", type text}, {"מספר לקוח", Int64.Type},
+        {"מספר נציג", Int64.Type}, {"כמות", Int64.Type}, {"סכום", type number}
+    }),
+
+    // Rule 7: exact duplicates (all six columns) kept once.
+    Distinct = Table.Distinct(Typed),
+
+    // Rule 8: sort.
+    Sorted = Table.Sort(Distinct, {
+        {"תאריך", Order.Ascending}, {"מקט", Order.Ascending}, {"מספר לקוח", Order.Ascending},
+        {"מספר נציג", Order.Ascending}, {"כמות", Order.Ascending}, {"סכום", Order.Ascending}
+    })
+in
+    Sorted</code></pre>
+<h3>12 גיליונות</h3>
+<h4 dir="rtl">שאילתה: <bdi>קובץ מקור</bdi></h4>
+<pre class="mcode" dir="ltr"><code>// קובץ מקור – parameter: the single workbook that holds all the sales data
+"C:\guy local\OneDrive - Guy Doron\ניסוי ETL - Power Query מול Copilot\נתוני מקור - קובץ בודד\מכירות 2026 - 12 גיליונות.xlsx" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]</code></pre>
+<h4 dir="rtl">שאילתה: <bdi>מכירות מקובץ</bdi></h4>
+<pre class="mcode" dir="ltr"><code>// מכירות מקובץ
+// Cleans and combines the sales data held in ONE workbook, per "כללי ניקוי ואיחוד.md".
+// Reads every sheet whose name starts with "מכירות" (12 monthly sheets, or one long sheet) and ignores "פרמטרי הפקה".
+// Depends on the parameter query: קובץ מקור
+let
+    // ---------- helpers ----------
+    // Rule: a cell is a date only if it is a real date or text in dd/mm/yyyy. Anything else -&gt; null.
+    ParseDate = (v as any) as nullable date =&gt;
+        if v = null then null
+        else if v is date then v
+        else if v is datetime then Date.From(v)
+        else if v is number then Date.From(v)                       // Excel serial number
+        else try Date.FromText(Text.Trim(Text.From(v)), [Format = "dd/MM/yyyy", Culture = "en-US"]) otherwise null,
+
+    // Numbers may be text, with spaces, thousands separators or a shekel sign.
+    ParseNumber = (v as any) as nullable number =&gt;
+        if v = null then null
+        else if v is number then v
+        else Number.FromText(
+                Text.Trim(Text.Remove(Text.From(v), {"₪", ",", " "})),
+                "en-US"),
+
+    // One sheet -&gt; its data rows, raw, with the six named columns.
+    ReadSheet = (Sheet as table) as table =&gt;
+        let
+            FirstCol = List.Transform(Table.Column(Sheet, "Column1"),
+                                      each if _ = null then null else Text.Trim(Text.From(_))),
+            HeaderAt = List.PositionOf(FirstCol, "תאריך"),            // first row starting with "תאריך"
+            FromHeader = Table.Skip(Sheet, HeaderAt),
+            Promoted = Table.PromoteHeaders(FromHeader, [PromoteAllScalars = true]),
+            Six      = Table.SelectColumns(Promoted, {"תאריך", "מקט", "מספר לקוח", "מספר נציג", "כמות", "סכום"})
+        in
+            Six,
+
+    // ---------- pipeline ----------
+    Book     = Excel.Workbook(File.Contents(#"קובץ מקור"), null, true),
+    Sheets   = Table.SelectRows(Book, each [Kind] = "Sheet" and Text.StartsWith([Name], "מכירות")),
+    Combined = Table.Combine(List.Transform(Sheets[Data], ReadSheet)),
+
+    // Rules 1-6: keep only rows whose date cell holds a valid date
+    // (drops titles, repeated page headers, notes, blank rows, total rows, footers).
+    WithDate = Table.TransformColumns(Combined, {{"תאריך", ParseDate}}),
+    DataRows = Table.SelectRows(WithDate, each [תאריך] &lt;&gt; null),
+
+    Cleaned = Table.TransformColumns(DataRows, {
+        {"מקט",        each Text.Upper(Text.Trim(Text.From(_)))},
+        {"מספר לקוח",  each Int64.From(ParseNumber(_))},
+        {"מספר נציג",  each Int64.From(ParseNumber(_))},
+        {"כמות",       each Int64.From(ParseNumber(_))},
+        {"סכום",       each Number.Round(ParseNumber(_), 2)}
+    }),
+    Typed = Table.TransformColumnTypes(Cleaned, {
+        {"תאריך", type date}, {"מקט", type text}, {"מספר לקוח", Int64.Type},
+        {"מספר נציג", Int64.Type}, {"כמות", Int64.Type}, {"סכום", type number}
+    }),
+
+    // Rule 7: exact duplicates (all six columns) kept once.
+    Distinct = Table.Distinct(Typed),
+
+    // Rule 8: sort.
+    Sorted = Table.Sort(Distinct, {
+        {"תאריך", Order.Ascending}, {"מקט", Order.Ascending}, {"מספר לקוח", Order.Ascending},
+        {"מספר נציג", Order.Ascending}, {"כמות", Order.Ascending}, {"סכום", Order.Ascending}
+    })
+in
+    Sorted</code></pre>
+<h3>12 קבצים</h3>
+<h4 dir="rtl">שאילתה: <bdi>תיקיית מקור</bdi></h4>
+<pre class="mcode" dir="ltr"><code>// תיקיית מקור – parameter: the folder that holds the monthly sales files
+"C:\guy local\OneDrive - Guy Doron\ניסוי ETL - Power Query מול Copilot\נתוני מקור - מכירות חודשיות" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]</code></pre>
+<h4 dir="rtl">שאילתה: <bdi>מכירות מאוחדות</bdi></h4>
+<pre class="mcode" dir="ltr"><code>// מכירות מאוחדות
+// Cleans and combines every monthly sales file in the source folder, per "כללי ניקוי ואיחוד.md".
+// Depends on the parameter query: תיקיית מקור
+let
+    // ---------- helpers ----------
+    // Rule: a cell is a date only if it is a real date or text in dd/mm/yyyy. Anything else -&gt; null.
+    ParseDate = (v as any) as nullable date =&gt;
+        if v = null then null
+        else if v is date then v
+        else if v is datetime then Date.From(v)
+        else if v is number then Date.From(v)                       // Excel serial number
+        else try Date.FromText(Text.Trim(Text.From(v)), [Format = "dd/MM/yyyy", Culture = "en-US"]) otherwise null,
+
+    // Numbers may be text, with spaces, thousands separators or a shekel sign.
+    ParseNumber = (v as any) as nullable number =&gt;
+        if v = null then null
+        else if v is number then v
+        else Number.FromText(
+                Text.Trim(Text.Remove(Text.From(v), {"₪", ",", " "})),
+                "en-US"),
+
+    // One file -&gt; its data rows, raw, with the six named columns.
+    ReadFile = (content as binary) as table =&gt;
+        let
+            Book    = Excel.Workbook(content, null, true),
+            Sheet   = Book{[Item = "מכירות", Kind = "Sheet"]}[Data],
+            FirstCol = List.Transform(Table.Column(Sheet, "Column1"),
+                                      each if _ = null then null else Text.Trim(Text.From(_))),
+            HeaderAt = List.PositionOf(FirstCol, "תאריך"),            // first row starting with "תאריך"
+            FromHeader = Table.Skip(Sheet, HeaderAt),
+            Promoted = Table.PromoteHeaders(FromHeader, [PromoteAllScalars = true]),
+            Six      = Table.SelectColumns(Promoted, {"תאריך", "מקט", "מספר לקוח", "מספר נציג", "כמות", "סכום"})
+        in
+            Six,
+
+    // ---------- pipeline ----------
+    Source   = Folder.Files(#"תיקיית מקור"),
+    Xlsx     = Table.SelectRows(Source, each Text.Lower([Extension]) = ".xlsx"
+                                          and not Text.StartsWith([Name], "~$")),
+    Combined = Table.Combine(List.Transform(Xlsx[Content], ReadFile)),
+
+    // Rules 1-6: keep only rows whose date cell holds a valid date
+    // (drops titles, repeated page headers, notes, blank rows, total rows, footers).
+    WithDate = Table.TransformColumns(Combined, {{"תאריך", ParseDate}}),
+    DataRows = Table.SelectRows(WithDate, each [תאריך] &lt;&gt; null),
+
+    Cleaned = Table.TransformColumns(DataRows, {
+        {"מקט",        each Text.Upper(Text.Trim(Text.From(_)))},
+        {"מספר לקוח",  each Int64.From(ParseNumber(_))},
+        {"מספר נציג",  each Int64.From(ParseNumber(_))},
+        {"כמות",       each Int64.From(ParseNumber(_))},
+        {"סכום",       each Number.Round(ParseNumber(_), 2)}
+    }),
+    Typed = Table.TransformColumnTypes(Cleaned, {
+        {"תאריך", type date}, {"מקט", type text}, {"מספר לקוח", Int64.Type},
+        {"מספר נציג", Int64.Type}, {"כמות", Int64.Type}, {"סכום", type number}
+    }),
+
+    // Rule 7: exact duplicates (all six columns) kept once.
+    Distinct = Table.Distinct(Typed),
+
+    // Rule 8: sort.
+    Sorted = Table.Sort(Distinct, {
+        {"תאריך", Order.Ascending}, {"מקט", Order.Ascending}, {"מספר לקוח", Order.Ascending},
+        {"מספר נציג", Order.Ascending}, {"כמות", Order.Ascending}, {"סכום", Order.Ascending}
+    })
+in
+    Sorted</code></pre>
+</div>
+</dialog>
+<script>(()=>{const d=document.getElementById("mqueries"),o=document.getElementById("openMQ");if(!d||!o)return;o.addEventListener("click",e=>{e.preventDefault();if(d.showModal)d.showModal();else d.setAttribute("open","")});d.querySelector(".pclose").addEventListener("click",()=>d.close?d.close():d.removeAttribute("open"));d.addEventListener("click",e=>{if(e.target===d)d.close()})})()</script>
+<script>
+{
+const A=[
+ ['תיקייה עם 12 קבצים','94%','שלוש שגיאות שקטות ושלושה כשלים גלויים',[26,56,88],[14,59,63]],
+ ['קובץ אחד, 12 גיליונות','98%','שגיאה שקטה אחת וכשל גלוי אחד',[5],[94]],
+ ['קובץ אחד, גיליון אחד','100%','אף שגיאה ואף כשל',[],[]]
+];
+document.getElementById('trio').innerHTML=A.map(a=>`<div class="arm"><h3>${a[0]}</h3><div class="big">${a[1]}</div><div class="sub">${a[2]}</div><div class="grid" role="img" aria-label="${a[0]}: ${a[1]}">${Array.from({length:100},(_,i)=>`<div class="cell${a[3].includes(i)?' s':a[4].includes(i)?' f':''}"></div>`).join('')}</div></div>`).join('');
+const C=[['תיקייה (94/100)',94,87.5,97.2],['12 גיליונות (98/100)',98,93.0,99.4],['גיליון אחד (100/100)',100,96.3,100]];
+const x=v=>(v-85)/15*100;
+document.getElementById('ci').innerHTML=C.map(c=>`<div class="row"><div>${c[0]}</div><div class="axis" title="נמדד ${c[1]}%, טווח ${c[2]}%–${c[3]}%"><div class="rng" style="left:${x(c[2])}%;width:${x(c[3])-x(c[2])}%"></div><div class="pt" style="left:${x(c[1])}%"></div></div></div>`).join('');
+const B=[['תיקייה, ב־<bdi>Copilot</bdi>',80,''],['קובץ בודד, ב־<bdi>Copilot</bdi>',61,''],['רענון של <bdi>Power Query</bdi>',10,'pq']];
+document.getElementById('bars').innerHTML=B.map(b=>`<div class="bar"><span>${b[0]}</span><i class="${b[2]}" style="width:${b[1]/80*100}%"></i><em>${b[1]} שנ׳</em></div>`).join('');
+}
+</script>
+<script>{const s=()=>{try{parent.postMessage({guyH:document.documentElement.scrollHeight},"*")}catch(e){}};addEventListener("load",s);const ro=new ResizeObserver(s);ro.observe(document.documentElement)}</script>
+</body>
+</html>
