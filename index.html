@@ -413,7 +413,7 @@ const S=[
  ['פיתוח יישומים','','יישומים ב־VB.NET וב־Access, כולל מסכים, ניווט והרשאות.'],
  ['כלכלה וכספים','','תואר בכלכלה ותואר במנהל עסקים, ושנים של עבודה כלכלן.']
 ];
-const b=s=>s.replace(/([A-Za-z][A-Za-z.\- ]*[A-Za-z]|AI|ETL|SQL)/g,'<bdi>$1</bdi>');
+const b=s=>s.replace(/([A-Za-z][A-Za-z0-9.\- ]*[A-Za-z]|AI|ETL|SQL)/g,'<bdi>$1</bdi>');
 document.getElementById('skills').innerHTML=S.map(s=>`<div class="skill"><b>${b(s[0])}</b><em>${s[1]}</em><span>${b(s[2])}</span></div>`).join('');
 for(const id of['fields','track','work']){const el=document.getElementById(id);el.querySelectorAll('h3,b,p,span').forEach(n=>{if(!n.querySelector('bdi')&&/[A-Za-z]/.test(n.textContent))n.innerHTML=b(n.textContent)})}
 
